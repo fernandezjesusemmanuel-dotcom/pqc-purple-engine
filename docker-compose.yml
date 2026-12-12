@@ -1,0 +1,24 @@
+# Isolated lab: the target has NO route to the internet (internal: true).
+# The scanner runs inside the same network, so nothing is exposed on your host.
+services:
+  target:
+    build: ./target
+    networks: [lab]
+    healthcheck:   # healthy only when BOTH nginx (443) and sshd (22) accept connections
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/443 && exec 4<>/dev/tcp/127.0.0.1/22"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 2s
+  scanner:
+    build: ./scanner
+    depends_on:
+      target:
+        condition: service_healthy
+    networks: [lab]
+    volumes:
+      - ./reports:/app/reports
+    command: ["python", "main.py", "--host", "target", "--tls", "443", "--ssh", "22", "--out", "/app/reports"]
+networks:
+  lab:
+    internal: true
