@@ -87,7 +87,7 @@ def parse_cert(der):
         "key_algorithm": algo,
         "key_size": size,
         "signature_hash": sig.name if sig else None,
-        "not_after": cert.not_valid_after_utc.isoformat(),
+        "not_after": getattr(cert, "not_valid_after_utc", cert.not_valid_after).isoformat(),
     }
 
 
