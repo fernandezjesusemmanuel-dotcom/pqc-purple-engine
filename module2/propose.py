@@ -46,6 +46,28 @@ def load_findings(cbom):
     return by_kind
 
 
+
+
+def load_deception_findings(iocs_path):
+    """Translate Module 3 deception IOCs into actionable Module 2 findings."""
+    path = Path(iocs_path)
+    if not path.exists():
+        return {}
+    raw = json.loads(path.read_text())
+    entries = raw if isinstance(raw, list) else (
+        raw.get("iocs", raw.get("sources", list(raw.values()))) if isinstance(raw, dict) else []
+    )
+    findings = {}
+    for item in entries:
+        if not isinstance(item, dict):
+            continue
+        protos = [str(x).lower() for x in item.get("protocols", ["ssh"])]
+        if item.get("auth_attempts", 0) > 0 and "ssh" in protos:
+            findings.setdefault("ssh", [{"id": "SSH-PASSWORD-AUTH", "severity": "HIGH", "source": "module3-deception"}])
+            break
+    return findings
+
+
 def build_prompt(service, actionable, needed, config_text):
     findings = [{"id": f["id"], "severity": f["severity"]} for f in actionable]
     allowed = {d: t for d, t in guardrails.describe(service).items() if d in needed}
@@ -115,6 +137,7 @@ def main():
     ap.add_argument("--model", default=os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:14b"))
     ap.add_argument("--ollama-host", default=os.environ.get("OLLAMA_HOST_URL", "http://127.0.0.1:11434"))
     ap.add_argument("--no-llm", action="store_true", help="deterministic baseline only")
+    ap.add_argument("--deception-iocs", default=None, help="optional Module 3 iocs.json for feedback-loop hardening")
     args = ap.parse_args()
 
     out = Path(args.out)
@@ -126,8 +149,13 @@ def main():
     (mirror / "scan").mkdir(parents=True)
 
     cbom = json.loads(Path(args.cbom).read_text())
+    by_kind = load_findings(cbom)
+    if args.deception_iocs:
+        for k, extra in load_deception_findings(args.deception_iocs).items():
+            existing = {f["id"] for f in by_kind.get(k, [])}
+            by_kind.setdefault(k, []).extend(f for f in extra if f["id"] not in existing)
     summary = []
-    for kind, findings in load_findings(cbom).items():
+    for kind, findings in by_kind.items():
         if kind not in SERVICES:
             continue
         res, old, new = propose_service(args, kind, findings, args.target_dir)

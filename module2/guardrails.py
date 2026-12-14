@@ -39,6 +39,7 @@ RULES = {
         "Ciphers": dict(sep=",", allowed=SSH_CIPHERS, require_any=set()),
         "MACs": dict(sep=",", allowed=SSH_MACS, require_any=set()),
         "HostKeyAlgorithms": dict(sep=",", allowed=SSH_HOSTKEYS, require_any={"ssh-ed25519", "rsa-sha2-512", "rsa-sha2-256"}),
+        "PasswordAuthentication": dict(sep=" ", allowed={"no"}, require_any=set()),
     },
 }
 

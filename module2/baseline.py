@@ -14,6 +14,7 @@ BASELINE = {
         "Ciphers": "chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com",
         "MACs": "hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,umac-128-etm@openssh.com",
         "HostKeyAlgorithms": "ssh-ed25519,rsa-sha2-512,rsa-sha2-256",
+        "PasswordAuthentication": "no",
     },
 }
 
@@ -44,6 +45,7 @@ CATALOG = {
     "SSH-DSS": _edit("sshd", "HostKeyAlgorithms"),
     "SSH-WEAK-RSA": _manual("Generate a new RSA host key >= 3072 bits (or switch to Ed25519) and distribute the new fingerprint."),
     "SSH-HOSTKEY-QUANTUM": _none("No post-quantum host key algorithm is deployable in OpenSSH yet; track as roadmap item."),
+    "SSH-PASSWORD-AUTH": _edit("sshd", "PasswordAuthentication"),
 }
 
 def is_actionable(finding_id):
