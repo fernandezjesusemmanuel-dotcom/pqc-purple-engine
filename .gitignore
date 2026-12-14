@@ -4,3 +4,4 @@ __pycache__/
 reports/*
 !reports/.gitkeep
 .vscode/
+.pytest_cache/
